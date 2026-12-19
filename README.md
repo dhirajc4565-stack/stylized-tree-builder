@@ -1,0 +1,57 @@
+# Stylized Tree Builder (`stylized-tree-builder`)
+
+An open-source AI agent skill for **Google Antigravity**, **Claude Code**, and **Gemini CLI** that builds **mobile-friendly anime / Ghibli-style painterly trees** for **Roblox Studio** using **Blender MCP** and **Roblox Studio MCP**.
+
+> One `SKILL.md` standard works natively in **both Antigravity and Claude Code**—no separate codebases to maintain.
+
+## Built-In Tree Varieties
+
+| Preset | Style |
+| :--- | :--- |
+| `anime_oak` | Tiered lush emerald-green oval leaf puffs + flared organic oak trunk |
+| `sakura` | Soft pink 5-petal cherry blossom puffs + wide spreading trunk + optional drifting petals |
+| `autumn_maple` | Fiery orange-amber pointed maple leaves + sturdy oak trunk |
+| `coastal_lean` | Windswept leaning curved anime trunk + emerald foliage |
+| `birch_grove` | Slender white birch trunk with dark horizontal bark marks + bright spring-green leaves |
+| `stylized_pine` | Tall straight trunk + tiered conical deep forest-green needle puffs |
+
+Also supports **custom user leaf PNGs** (automatically alpha-bled) and **reusable custom trunks**.
+
+## Features
+
+- **Token-Efficient `ReplicatedStorage/TreeKit` Caching:** Automatically checks `ReplicatedStorage/TreeKit` first—follow-up trees, recolors, and forests skip Python/Blender/uploads completely.
+- **Automated Leaf, Bark & Particle Textures (`scripts/generate_leaf_textures.py`):**
+  - Pure-white painterly leaf cards + built-in **PixelFix alpha-bleed** (eliminates dark/black halos in Roblox).
+  - Pure-white `RoughnessMap` (kills plastic sun glare), stylized matte bark texture, and single-leaf particle sprites.
+- **Spherical Normal Transfer (`scripts/blender_build_tree.py`):**
+  - 20-card `BushCluster` with downward-offset **Data Transfer Custom Normals** for smooth top-to-bottom light wrap.
+  - Pointed branch tips tucked flush inside foliage puffs so branches never stop short or poke through.
+- **Mobile-First Studio Assembly (`scripts/studio_assemble_tree.luau` + `scripts/wind_foliage_client.client.luau`):**
+  - Opt-in client-side wind sway using `CollectionService` + `workspace:BulkMoveTo`, distance culling, behind-camera culling, and 30 Hz throttling.
+  - Opt-in gentle falling leaves (`Rate = 1.5`) auto-tinted to match each tree.
+  - `hero` (balanced dual canopy `PointLight`s) vs `forest` (zero per-tree lights) modes.
+
+## Installation
+
+### For Google Antigravity
+Copy the `stylized-tree-builder` folder into your Antigravity skills directory:
+- **Global:** `~/.gemini/config/skills/stylized-tree-builder/`
+- **Project-local:** `.agents/skills/stylized-tree-builder/`
+
+### For Claude Code
+Copy the exact same `stylized-tree-builder` folder into your Claude skills directory:
+- **Global:** `~/.claude/skills/stylized-tree-builder/`
+- **Project-local:** `.claude/skills/stylized-tree-builder/`
+
+### Prerequisites
+1. Python 3 with Pillow (`pip install pillow numpy`)
+2. **Blender MCP** connected to Blender (2.92, 3.x, or 4.x+)
+3. **Roblox Studio MCP** connected (use the **Balanced** MCP Permissions preset in Roblox Studio to avoid OAuth header length limits)
+
+## Quick Start Prompt
+
+> Use the `stylized-tree-builder` skill to build an `anime_oak` tree in `hero` mode with wind sway enabled and falling leaves enabled.
+
+## License
+
+MIT License — free to use, modify, and share in personal or commercial Roblox projects.

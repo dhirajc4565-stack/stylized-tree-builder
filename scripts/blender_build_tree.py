@@ -193,6 +193,8 @@ def build_bush_cluster(cfg):
 def add_tapered_tube(bm, uv_layer, points, radii, rng, segments=9, root_flare=False, bark_jitter=0.05):
     rings = []
     n_pts = len(points)
+    prev_tangent = None
+    rot = None
     for i, (pt, rad) in enumerate(zip(points, radii)):
         if i == 0:
             tangent = (points[1] - points[0]).normalized()
@@ -201,7 +203,14 @@ def add_tapered_tube(bm, uv_layer, points, radii, rng, segments=9, root_flare=Fa
         else:
             tangent = (points[i + 1] - points[i - 1]).normalized()
 
-        rot = tangent.to_track_quat("Z", "Y").to_matrix()
+        # Parallel transport prevents 180-degree ring flips when curving across vertical
+        if i == 0:
+            rot = tangent.to_track_quat("Z", "Y").to_matrix()
+        else:
+            delta = prev_tangent.rotation_difference(tangent).to_matrix()
+            rot = delta @ rot
+        prev_tangent = tangent
+
         ring = []
         for s in range(segments):
             ang = (2.0 * math.pi * s) / segments
@@ -322,23 +331,24 @@ def build_stylized_trunk(variety: str, bark_texture_path: str, seed: int = 42):
     elif variety == "slender_birch":
         trunk_pts = [
             Vector((0.0, 0.0, 0.0)),
+            Vector((0.02, -0.02, 0.5)),
             Vector((0.05, -0.04, 1.4)),
             Vector((-0.08, 0.06, 2.8)),
             Vector((0.04, 0.02, 4.2)),
             Vector((0.0, 0.0, 5.5)),
             Vector((0.0, 0.0, 6.1)),
         ]
-        trunk_r = [0.34, 0.20, 0.16, 0.12, 0.07, 0.02]
+        trunk_r = [0.34, 0.24, 0.20, 0.16, 0.12, 0.07, 0.02]
         add_tapered_tube(bm, uv_layer, trunk_pts, trunk_r, rng, segments=8, root_flare=True, bark_jitter=0.04)
         tips.append((Vector((0.0, 0.0, 6.18)), 1.00))
         tips.append((Vector((0.35, 0.28, 5.88)), 0.82))
 
         branch_specs = [
-            (trunk_pts[3], Vector((1.10, 0.48, 5.15)), 0.10, 0.02, 0.92),
-            (trunk_pts[3], Vector((-1.05, -0.52, 4.95)), 0.10, 0.02, 0.88),
-            (trunk_pts[4], Vector((-0.52, 0.95, 5.85)), 0.08, 0.02, 0.86),
-            (trunk_pts[4], Vector((0.62, -0.85, 5.95)), 0.08, 0.02, 0.84),
-            (trunk_pts[3], Vector((-0.25, 0.90, 4.80)), 0.08, 0.02, 0.76),
+            (trunk_pts[4], Vector((1.10, 0.48, 5.15)), 0.10, 0.02, 0.92),
+            (trunk_pts[4], Vector((-1.05, -0.52, 4.95)), 0.10, 0.02, 0.88),
+            (trunk_pts[5], Vector((-0.52, 0.95, 5.85)), 0.08, 0.02, 0.86),
+            (trunk_pts[5], Vector((0.62, -0.85, 5.95)), 0.08, 0.02, 0.84),
+            (trunk_pts[4], Vector((-0.25, 0.90, 4.80)), 0.08, 0.02, 0.76),
         ]
 
     elif variety == "pine":

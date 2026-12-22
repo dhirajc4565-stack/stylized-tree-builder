@@ -1,11 +1,13 @@
 ---
 name: stylized-tree-builder
-description: Build mobile-friendly anime/Ghibli-style painterly trees for Roblox Studio using Blender MCP and Roblox Studio MCP (v3.1). Includes token-efficient ReplicatedStorage/TreeKit asset reuse, fine painterly alpha-bled leaf & particle textures, matte stylized bark, Blender leaf-card clusters with offset spherical Data Transfer custom normals, flush-connected tiered trunks (or reusable trunks), and opt-in mobile wind sway + falling leaves.
+description: Build mobile-friendly anime/Ghibli-style painterly trees for Roblox Studio using Blender MCP and Roblox Studio MCP (v4.0). Includes token-efficient ReplicatedStorage/TreeKit asset reuse, fine painterly alpha-bled leaf & particle textures, flat-lit anime trunk normals + auto bark contrast boost, Blender leaf-card clusters with selectable Data Transfer custom normal modes, parallel-transport anti-twist trunks, and opt-in mobile wind sway + falling leaves.
 ---
 
-# Stylized Tree Builder v3.1 (Anime / Ghibli Pipeline for Roblox Studio)
+# Stylized Tree Builder v4.0 (Anime / Ghibli Pipeline for Roblox Studio)
 
-Use this skill whenever the user asks to create, design, or assemble stylized anime/Ghibli-style trees or foliage bushes in Blender + Roblox Studio. Compatible with **Google Antigravity**, **Claude Code**, and **Gemini CLI**.
+Use this skill whenever the user asks to create, design, or assemble stylized anime/Ghibli-style trees in Blender + Roblox Studio. Compatible with **Google Antigravity**, **Claude Code**, and **Gemini CLI**.
+
+> *For ground bushes, ferns, grass clumps, and wildflowers around tree bases, use the companion `stylized-plant-builder` skill.*
 
 ## Mandatory Pre-Build Questions (Ask First If Unspecified)
 
@@ -37,11 +39,11 @@ Before running Python, Blender, or Open Cloud uploads, **always inspect `Replica
 1. **NO chunky blobs or Roblox Parts for foliage:** Always use UV-mapped **leaf cards** clustered into a reusable `BushCluster` mesh.
 2. **Keep Blender MCP alive:** Never call `bpy.ops.wm.read_factory_settings()`. Always clear objects/meshes/materials via `bpy.data` loops.
 3. **Always run Alpha-Bleed (PixelFix):** Every transparent leaf PNG (auto-generated or custom user-supplied) MUST pass through `generate_leaf_textures.py` so transparent pixels carry bled RGB instead of black (eliminates Roblox black edge halos).
-4. **Always transfer offset spherical Custom Normals:** In Blender, place the enclosing UV Sphere slightly below center (`z = -0.25`) and apply a **Data Transfer** modifier (`Face Corner Data` → `Custom Normals`) onto `BushCluster` before exporting.
-5. **Branches MUST connect cleanly into foliage:** Use the tucked-in anchors from `blender_build_tree.py` so every branch plugs cleanly into the heart of its leaf puff with zero floating gaps or poking stubs.
+4. **Always transfer Custom Normals + keep leaf faces consistent:** In Blender, enforce outward/upward leaf-card orientation and apply a **Data Transfer** modifier (`Face Corner Data` → `Custom Normals`) onto `BushCluster` (`--canopy-normals sphere` by default, with `z = -0.25`, or `plane` / `tilted_plane`) and flat-plane normals onto trunks (`--trunk-shading anime_flat` by default) before exporting.
+5. **Branches MUST connect cleanly into foliage:** Use the tucked-in anchors from `blender_build_tree.py` (with parallel-transport framing in `add_tapered_tube`) so every branch plugs cleanly into the heart of its leaf puff with zero twists, floating gaps, or poking stubs.
 6. **Flat matte painted shading in Studio (leaves AND trunk):**
    - `BushCluster`: `DoubleSided = true`, `SurfaceAppearance.AlphaMode = Enum.AlphaMode.Transparency`, `RoughnessMap = <white_roughness_asset_id>`, and rich mid-deep `Color`.
-   - `Trunk`: `Material = Enum.Material.Wood`, plus `SurfaceAppearance` with `bark_stylized.png` (`ColorMap`) and `white_roughness_asset_id` (`RoughnessMap`).
+   - `Trunk`: `Material = Enum.Material.Wood`, plus `SurfaceAppearance` with `manifest["bark_texture"]` (`ColorMap` — points to `bark_stylized_boosted.png` when bark contrast boost is enabled) and `white_roughness_asset_id` (`RoughnessMap`).
 7. **Strip `PackageLink` before modifying:** Remove any `PackageLink` children from Open Cloud / Studio-imported models before scaling, recoloring, or cloning.
 8. **Export conventions:** Export `.fbx` at `scale = 0.01` with bottom-center `(0, 0, 0)` pivot for trunks and centered `(0, 0, 0)` pivot for `BushCluster`.
 9. **Never rewrite bundled scripts from scratch:** Execute the scripts in `scripts/` directly instead of regenerating Python or Luau code inline.
@@ -68,13 +70,32 @@ Presets: `oval`, `blossom`, `maple`, `willow`. Add `--birch-bark` for white birc
 
 *(Skip if `BushCluster` and the requested `Trunk_<variety>` already exist in `ReplicatedStorage/TreeKit`.)*
 
-Execute `scripts/blender_build_tree.py` via Blender MCP (or headless Blender). Set `CONFIG["skip_trunk"] = True` when reusing a saved trunk.
+Execute `scripts/blender_build_tree.py` via Blender MCP or headless Blender:
 
-**Outputs:** `bush_cluster.fbx`, `trunk_<variety>.fbx`, `tree_manifest.json`.
+```bash
+blender --background --python scripts/blender_build_tree.py -- \
+  --trunk oak \
+  --trunk-shading anime_flat \
+  --canopy-normals sphere \
+  --seed 42 \
+  --export-dir "./exports/anime_oak"
+```
+
+**CLI Flags (after `--`):**
+- `--trunk <oak|sakura|leaning_anime|slender_birch|pine>`: Trunk silhouette preset.
+- `--trunk-shading <anime_flat|standard>`: Default `anime_flat` (applies flat-plane `Data Transfer` normals to remove harsh 3D cylinder shadows); `standard` uses smooth 180° normals.
+- `--canopy-normals <sphere|plane|tilted_plane>`: Default `sphere` (downward-offset spherical wrap); `plane` / `tilted_plane` for flat 2D anime canopy lighting.
+- `--no-bark-boost`: Optional toggle to skip auto levels/contrast boost on `bark_stylized.png`.
+- `--seed <int>`: Deterministic RNG seed (default `42`).
+- `--skip-trunk`: Export `BushCluster` only when reusing a saved trunk in Studio.
+- `--export-dir <path>`: Output directory for `.fbx` meshes, `bark_stylized_boosted.png`, and `tree_manifest.json`.
+- *(Optional texture overrides: `--leaf-texture <path>`, `--bark-texture <path>`.)*
+
+**Outputs:** `bush_cluster.fbx`, `trunk_<variety>.fbx`, `bark_stylized_boosted.png` (when enabled), `tree_manifest.json`.
 
 ### Phase 3: Import & Cache Assets in `ReplicatedStorage/TreeKit` (Studio / Open Cloud MCP)
 
-1. Upload only new textures not yet cached in `TreeKit` (`single_leaf_particle.png` is only needed if `enableFallingLeaves = true`).
+1. Upload only new textures not yet cached in `TreeKit` (`single_leaf_particle.png` is only needed if `enableFallingLeaves = true`). For the trunk `ColorMap`, use `manifest["bark_texture"]` from `tree_manifest.json` (which automatically points to `bark_stylized_boosted.png` when contrast boost is enabled).
 2. Import new `.fbx` meshes, strip any `PackageLink` children, and store clean masters inside `ReplicatedStorage/TreeKit`.
 
 ### Phase 4: Assemble Canopy, Optional Wind & Optional Falling Leaves (Roblox Studio MCP)
@@ -86,6 +107,8 @@ Run `scripts/studio_assemble_tree.luau` with:
 - `applyWorldLighting`: `false` by default; `true` only on explicit request.
 
 If `enableWindSway = true` and `StarterPlayerScripts/WindFoliageClient` does not exist yet, install `scripts/wind_foliage_client.client.luau` into `StarterPlayer.StarterPlayerScripts`.
+
+*For ground bushes, ferns, grass clumps, and wildflowers around tree bases, use the companion `stylized-plant-builder` skill.*
 
 ---
 

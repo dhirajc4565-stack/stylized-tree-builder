@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 exports/
 .DS_Store
+*.blend1
+*.tmp

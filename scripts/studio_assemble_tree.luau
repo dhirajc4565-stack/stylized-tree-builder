@@ -1,14 +1,15 @@
 --!strict
 --[[
-    studio_assemble_tree.luau (v3)
+    studio_assemble_tree.luau (v4.0)
     Run via Roblox Studio MCP to assemble a stylized anime/Ghibli tree.
 
-    v3 Upgrades:
+    Features:
       - Opt-in mobile-friendly wind sway (`enableWindSway`: tags canopy puffs with
         CollectionService "WindFoliage" + stores drift-free OriginCFrame & WindWeight)
       - Opt-in subtle falling leaves (`enableFallingLeaves`: mobile-friendly Rate = 1.5
         ParticleEmitter using single_leaf_particle.png tinted to foliageColor)
-      - Matte wood/bark trunk, balanced dual PointLights, and grounded darker base bushes
+      - Matte wood/bark trunk and balanced dual PointLights
+      - Ground bushes removed in v4.0 (use `stylized-plant-builder` for ground foliage)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -33,7 +34,6 @@ export type TreeConfig = {
     position: Vector3,
     branchAnchors: { BranchAnchor }?, -- Pass nil to auto-generate anchors for a custom trunk
     lightingMode: "hero" | "forest",  -- "hero" = dual PointLights; "forest" = no lights
-    addBaseBushes: boolean,
     enableWindSway: boolean?,         -- OPT-IN: default false (mobile-friendly!)
     enableFallingLeaves: boolean?,    -- OPT-IN: default false (great for hero/sakura trees)
     applyWorldLighting: boolean,      -- OPT-IN: keep false to preserve existing map lighting
@@ -316,31 +316,11 @@ local function assembleStylizedTree(cfg: TreeConfig): Model
         sumPos += worldPos
     end
 
-    -- 4. Optional base bushes (smaller & 18% darker so they ground naturally)
-    if cfg.addBaseBushes then
-        local darkBaseColor = darkenColor(cfg.foliageColor, 0.82)
-        for b = 1, 2 do
-            local groundBush = masterBush:Clone()
-            groundBush.Name = "BaseBush_" .. tostring(b)
-            local sa = groundBush:FindFirstChildOfClass("SurfaceAppearance")
-            if sa then
-                sa.Color = darkBaseColor
-            end
-            local s = rng:NextNumber(0.38, 0.52)
-            groundBush.Size = baseBushSize * s
-            local ang = math.rad(b * 155 + rng:NextNumber(-20, 20))
-            local dist = math.max(trunkSize.X, trunkSize.Z) * 0.22 + 1.3
-            local pos = cfg.position + Vector3.new(math.cos(ang) * dist, groundBush.Size.Y * 0.30, math.sin(ang) * dist)
-            groundBush.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(rng:NextNumber(0, 360)), 0)
-            groundBush.Parent = canopyFolder
-        end
-    end
-
     masterBush:Destroy()
 
     local centerXZ = if #anchors > 0 then (sumPos / #anchors) else (cfg.position + Vector3.new(0, trunkSize.Y, 0))
 
-    -- 5. Balanced Dual Canopy PointLights ('hero' mode only)
+    -- 4. Balanced Dual Canopy PointLights ('hero' mode only)
     if cfg.lightingMode == "hero" and #anchors > 0 then
         local topPos = Vector3.new(centerXZ.X, maxY + 2.2, centerXZ.Z)
         local bottomPos = Vector3.new(centerXZ.X, minY - 1.4, centerXZ.Z)
@@ -351,7 +331,7 @@ local function assembleStylizedTree(cfg: TreeConfig): Model
         createInvisibleLightPart("BottomShadowLight", bottomPos, cfg.bottomLightColor, 0.65, math.min(11, clearance), treeModel)
     end
 
-    -- 6. OPT-IN Falling Leaves ParticleEmitter
+    -- 5. OPT-IN Falling Leaves ParticleEmitter
     if cfg.enableFallingLeaves == true and #anchors > 0 then
         local canopyWidth = math.max(6, (maxX - minX) + baseBushSize.X)
         local emitterPos = Vector3.new(centerXZ.X, (minY + maxY) * 0.5, centerXZ.Z)
@@ -364,7 +344,7 @@ local function assembleStylizedTree(cfg: TreeConfig): Model
         )
     end
 
-    -- 7. Optional global anime lighting preset
+    -- 6. Optional global anime lighting preset
     if cfg.applyWorldLighting then
         applyAnimeDaylightPreset()
     end
